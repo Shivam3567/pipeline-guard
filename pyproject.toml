@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pipeline-guard"
+version = "1.0.0"
+description = "Self-checking PySpark medallion pipeline for IPL data with an LLM-powered NL-to-SQL assistant"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = [
+    "PyYAML>=6.0",
+    "python-dotenv>=1.0",
+    "sqlglot>=25.0",
+    "importlib-metadata>=8.0",
+]
+
+[project.optional-dependencies]
+# PySpark and Delta are supplied by the Databricks runtime in the cloud and by
+# this extra locally. Keeping them out of the base wheel is what lets the same
+# wheel install on Databricks (including serverless) without replacing the
+# runtime's own Spark/Delta.
+spark = ["pyspark==4.2.0", "delta-spark==4.4.1"]
+dev = [
+    "pyspark==4.2.0",
+    "delta-spark==4.4.1",
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "ruff>=0.6",
+]
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+pipeline_guard = ["gold/sql/*.sql", "ai/*.yaml"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+pythonpath = ["src"]
+markers = [
+    "slow: full-pipeline tests that boot a real SparkSession",
+]

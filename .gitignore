@@ -1,0 +1,32 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+
+# --- Tooling caches ---
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# --- Spark / Delta local artifacts ---
+lakehouse/
+jars/
+logs/
+spark-warehouse/
+metastore_db/
+derby.log
+*.crc
+*.log
+
+# --- Generated data (regenerate with `python scripts/generate_sample_data.py`) ---
+data/landing/*
+!data/landing/.gitkeep
+
+# --- Secrets ---
+.env
+.env.local

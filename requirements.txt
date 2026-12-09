@@ -1,0 +1,14 @@
+# Runtime dependencies.
+# Compatibility is enforced upstream: delta-spark 4.4.x supports
+# pyspark >=4.0.1,<=4.2.0. Do not bump PySpark past 4.2 without a Delta release
+# that supports it. Install into a virtualenv:
+#   python -m venv .venv
+#   .venv\Scripts\pip install -r requirements.txt      (Windows)
+#   .venv/bin/pip install -r requirements.txt          (macOS/Linux)
+pyspark==4.2.0
+delta-spark==4.4.1
+importlib-metadata==8.7.1
+
+PyYAML>=6.0
+python-dotenv>=1.0
+sqlglot>=25.0

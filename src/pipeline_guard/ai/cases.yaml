@@ -1,0 +1,162 @@
+# Execution-accuracy cases for the NL-to-SQL assistant.
+#
+# Each case defines the reference answer, not a string match: the assistant's
+# rows are compared to `expected_sql` on `expected_columns`, as a multiset.
+# Every `expected_sql` is itself validated by the assistant's guardrails, so a
+# mistake here cannot introduce an unsafe statement into the evaluation.
+
+- id: q01
+  question: Who scored the most runs in the 2018 season?
+  expected_columns: [batter, team, runs]
+  expected_sql: |
+    SELECT batter, team, runs
+    FROM gold_top_scorers
+    WHERE season = 2018 AND season_rank = 1
+
+- id: q02
+  question: Who were the top 3 run scorers in 2024?
+  expected_columns: [season_rank, batter, team, runs]
+  expected_sql: |
+    SELECT season_rank, batter, team, runs
+    FROM gold_top_scorers
+    WHERE season = 2024 AND season_rank <= 3
+    ORDER BY season_rank
+
+- id: q03
+  question: Which team did the top scorer of 2020 play for?
+  expected_columns: [team]
+  expected_sql: |
+    SELECT team
+    FROM gold_top_scorers
+    WHERE season = 2020 AND season_rank = 1
+
+- id: q04
+  question: Which bowler had the best economy in 2022?
+  expected_columns: [bowler, team, economy]
+  expected_sql: |
+    SELECT bowler, team, economy
+    FROM gold_bowler_economy
+    WHERE season = 2022 AND economy_rank = 1
+
+- id: q05
+  question: Top 5 bowlers by economy in 2025
+  expected_columns: [economy_rank, bowler, team, economy]
+  expected_sql: |
+    SELECT economy_rank, bowler, team, economy
+    FROM gold_bowler_economy
+    WHERE season = 2025 AND economy_rank <= 5
+    ORDER BY economy_rank
+
+- id: q06
+  question: Who took the most wickets in 2023?
+  expected_columns: [bowler, team, wickets]
+  expected_sql: |
+    SELECT bowler, team, wickets
+    FROM gold_bowler_economy
+    WHERE season = 2023
+    ORDER BY wickets DESC, economy ASC, bowler ASC
+    LIMIT 1
+
+- id: q07
+  question: How many wickets did the leading wicket-taker take in 2021?
+  expected_columns: [wickets]
+  expected_sql: |
+    SELECT wickets
+    FROM gold_bowler_economy
+    WHERE season = 2021
+    ORDER BY wickets DESC, economy ASC, bowler ASC
+    LIMIT 1
+
+- id: q08
+  question: How many matches did Mumbai Indians win in 2022?
+  expected_columns: [wins]
+  expected_sql: |
+    SELECT COUNT(*) AS wins
+    FROM gold_team_wins_running
+    WHERE team = 'Mumbai Indians' AND season = 2022 AND outcome = 'won'
+
+- id: q09
+  question: How many matches did Chennai Super Kings play in 2019?
+  expected_columns: [matches_played]
+  expected_sql: |
+    SELECT COUNT(*) AS matches_played
+    FROM gold_team_wins_running
+    WHERE team = 'Chennai Super Kings' AND season = 2019
+
+- id: q10
+  question: What was Mumbai Indians' win percentage in 2023?
+  expected_columns: [win_pct]
+  expected_sql: |
+    SELECT ROUND(SUM(is_win) * 100.0 / COUNT(*), 2) AS win_pct
+    FROM gold_team_wins_running
+    WHERE team = 'Mumbai Indians' AND season = 2023
+
+- id: q11
+  question: Which team had the most wins in 2024?
+  expected_columns: [champion_team, champion_wins]
+  expected_sql: |
+    SELECT champion_team, champion_wins
+    FROM gold_season_summary
+    WHERE season = 2024
+
+- id: q12
+  question: How many matches were played in 2022?
+  expected_columns: [matches_played]
+  expected_sql: |
+    SELECT matches_played FROM gold_season_summary WHERE season = 2022
+
+- id: q13
+  question: How many sixes were hit in the 2019 season?
+  expected_columns: [sixes]
+  expected_sql: |
+    SELECT sixes FROM gold_season_summary WHERE season = 2019
+
+- id: q14
+  question: What was the total number of runs scored in 2021?
+  expected_columns: [total_runs]
+  expected_sql: |
+    SELECT total_runs FROM gold_season_summary WHERE season = 2021
+
+- id: q15
+  question: What was the average runs per match in 2023?
+  expected_columns: [runs_per_match]
+  expected_sql: |
+    SELECT runs_per_match FROM gold_season_summary WHERE season = 2023
+
+- id: q16
+  question: Which season had the most sixes?
+  expected_columns: [season, sixes]
+  expected_sql: |
+    SELECT season, sixes
+    FROM gold_season_summary
+    ORDER BY sixes DESC, season ASC
+    LIMIT 1
+
+- id: q17
+  question: Which season had the highest runs per match?
+  expected_columns: [season, runs_per_match]
+  expected_sql: |
+    SELECT season, runs_per_match
+    FROM gold_season_summary
+    ORDER BY runs_per_match DESC, season ASC
+    LIMIT 1
+
+- id: q18
+  question: How many teams played in the 2020 season?
+  expected_columns: [teams]
+  expected_sql: |
+    SELECT teams FROM gold_season_summary WHERE season = 2020
+
+- id: q19
+  question: How many no-result matches were there in 2024?
+  expected_columns: [no_result_matches]
+  expected_sql: |
+    SELECT no_result_matches FROM gold_season_summary WHERE season = 2024
+
+- id: q20
+  question: List the season champions from 2018 to 2025.
+  expected_columns: [season, champion_team]
+  expected_sql: |
+    SELECT season, champion_team
+    FROM gold_season_summary
+    ORDER BY season

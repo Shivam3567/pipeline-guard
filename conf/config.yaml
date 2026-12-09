@@ -1,0 +1,120 @@
+# =============================================================================
+# Pipeline Guard - base configuration (local profile)
+# -----------------------------------------------------------------------------
+# Every path, table name and threshold the pipeline uses lives here. Nothing in
+# the Python code hardcodes a location, so the identical code runs locally and
+# in Databricks (see conf/config.databricks.yaml, which is merged on top of this
+# file when PG_PROFILE=databricks).
+#
+# Values support ${ENV_VAR} and ${ENV_VAR:-default} expansion.
+# =============================================================================
+
+profile: local
+project_name: pipeline-guard
+
+# --- Filesystem layout -------------------------------------------------------
+# Relative paths are resolved against the repository root. Override the
+# lakehouse location in CI/demos with PG_LAKEHOUSE=/tmp/pg-lakehouse.
+paths:
+  landing: ${PG_LANDING:-data/landing}
+  reference: ${PG_REFERENCE:-data/reference}
+  lakehouse: ${PG_LAKEHOUSE:-lakehouse}
+  logs: ${PG_LOGS:-logs}
+  eval: ${PG_EVAL:-eval}
+
+# --- Storage backend ---------------------------------------------------------
+# path  : Delta tables addressed by directory (works on any laptop, no metastore)
+# unity : Delta tables in a Unity Catalog schema (Databricks)
+storage:
+  backend: path
+  catalog: null            # e.g. workspace.pipeline_guard when backend: unity
+
+# --- Landing sources ---------------------------------------------------------
+# The three formats required by the brief: CSV, Parquet and JSON.
+# `path` is resolved relative to `paths.landing` unless it is absolute, so the
+# Databricks overlay can move the landing directory without touching each source.
+sources:
+  matches:
+    format: csv
+    path: matches.csv
+    options:
+      header: "true"
+  deliveries:
+    format: parquet          # produced from deliveries.csv by scripts/csv_to_parquet.py
+    path: deliveries.parquet
+    options: {}
+  players:
+    format: json
+    path: players.json
+    options:
+      multiLine: "true"
+
+# --- Medallion table inventory ----------------------------------------------
+# Naming rule: <layer>_<name>, e.g. silver -> silver_matches.
+tables:
+  bronze: [matches, deliveries, players]
+  silver: [matches, deliveries, players]
+  gold: [top_scorers, bowler_economy, team_wins_running, deliveries_dedup, season_summary]
+  audit: [pipeline_runs, pipeline_run_checks]
+
+ingestion:
+  # overwrite keeps local demo runs idempotent. Set to append in production and
+  # silver will de-duplicate on (match_id, inning, over_no, ball) using the
+  # latest _ingested_at value.
+  write_mode: overwrite
+  source_system: kaggle-ipl
+
+# --- Spark -------------------------------------------------------------------
+spark:
+  master: "local[2]"
+  shuffle_partitions: 4
+  ui_enabled: false
+  # Pre-downloaded Delta JARs (scripts/fetch_delta_jars.py). When present they
+  # are used instead of Maven resolution at submit time.
+  delta_jars_dir: ${PG_DELTA_JARS:-jars/delta}
+  config:
+    spark.sql.session.timeZone: UTC
+    spark.sql.parquet.int96RebaseModeInRead: CORRECTED
+    spark.sql.legacy.timeParserPolicy: LEGACY
+
+# --- Data quality thresholds -------------------------------------------------
+dq:
+  # Maximum allowed NULL percentage per table (0-100). More specific keys win.
+  null_pct_max_by_table:
+    default: 2.0
+    deliveries: 1.0
+    players: 5.0
+  freshness_max_hours: 24
+  # Freshness is evaluated as the share of stale player records, so a handful of
+  # old rows does not fail the table. The generator intentionally writes 20
+  # stale records (14.3%), which trips this threshold as a *warning*.
+  freshness_max_stale_pct: 10.0
+  # warn = log + record failure but keep the pipeline running; fail = stop it.
+  schema_drift_action: warn
+  # Allowed |source_rows - target_rows| after an exact copy step.
+  reconciliation_tolerance: 0
+  # Any check NOT listed here is treated as a warning.
+  critical_checks:
+    - uniqueness_matches_pk
+    - uniqueness_deliveries_pk
+    - validity_runs_range
+    - consistency_deliveries_match_fk
+    - reconciliation_matches_source_to_bronze
+    - reconciliation_deliveries_source_to_bronze
+    - reconciliation_deliveries_bronze_to_silver
+
+# --- AI assistant ------------------------------------------------------------
+ai:
+  provider: ${LLM_PROVIDER:-groq}       # groq | openai | ollama | offline
+  model: ${LLM_MODEL:-llama-3.3-70b-versatile}
+  base_url: ${LLM_BASE_URL:-}           # required only for openai/ollama
+  max_rows: 200                         # hard row cap injected into every query
+  temperature: 0.0
+  timeout_seconds: 45
+  max_question_chars: 500
+  allowed_tables:                       # read-only allowlist for generated SQL
+    - gold_top_scorers
+    - gold_bowler_economy
+    - gold_team_wins_running
+    - gold_season_summary
+  forbidden_columns: [player_email, phone, phone_number, address]

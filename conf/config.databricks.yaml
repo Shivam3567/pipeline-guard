@@ -1,0 +1,31 @@
+# =============================================================================
+# Databricks overlay - merged on top of conf/config.yaml when PG_PROFILE=databricks
+# -----------------------------------------------------------------------------
+# Only the keys that differ from the local profile live here. Deep-merge keeps
+# the two environments guaranteed to share thresholds and AI settings.
+# =============================================================================
+
+profile: databricks
+
+paths:
+  landing: /Volumes/workspace/pipeline_guard/landing
+  reference: /Volumes/workspace/pipeline_guard/reference
+  lakehouse: /Volumes/workspace/pipeline_guard/lakehouse
+  logs: /Volumes/workspace/pipeline_guard/logs
+  eval: /Volumes/workspace/pipeline_guard/eval
+
+storage:
+  backend: unity
+  # `workspace` is the auto-created workspace catalog; use `main` instead if
+  # that is the default catalog of your account. Only this line and the five
+  # /Volumes/<catalog>/ paths above need to change.
+  catalog: workspace.pipeline_guard
+
+spark:
+  master: null                 # the cluster decides
+  ui_enabled: false
+  config:
+    spark.databricks.delta.schema.autoMerge.enabled: "true"
+
+ingestion:
+  write_mode: overwrite
