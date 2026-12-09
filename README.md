@@ -1,5 +1,9 @@
 # Pipeline Guard
 
+[![CI](https://github.com/Shivam3567/pipeline-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/Shivam3567/pipeline-guard/actions/workflows/ci.yml)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
 A self-checking **PySpark + Delta Lake medallion pipeline** for IPL cricket data,
 with a **25-check data-quality framework** that records every result to an
 append-only audit trail and stops the run on critical failures, plus an
